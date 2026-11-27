@@ -23,6 +23,7 @@ import {
 import { Colors } from "@/constants/theme";
 import { ThemedView } from "@/components/themed-view";
 import { ThemedText } from "@/components/themed-text";
+import { SuccessAlert } from "@/components/success-alert";
 
 const CATEGORIES: TransactionCategory[] = [
   "salary",
@@ -50,6 +51,7 @@ export default function AddTransactionScreen({ navigation }: any) {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   const router = useRouter();
 
@@ -112,18 +114,15 @@ export default function AddTransactionScreen({ navigation }: any) {
       setTitle("");
       setAmount("");
       setSelectedDate(new Date());
-
-      Alert.alert("Success", "Transaction recorded!", [
-        {
-          text: "OK",
-          onPress: () => {
-            router.dismissTo("/(tabs)");
-          },
-        },
-      ]);
+      setShowSuccessModal(true);
     } else {
       Alert.alert("Error", result.error || "Failed to save transaction.");
     }
+  };
+
+  const handleSuccessClose = () => {
+    setShowSuccessModal(false);
+    router.dismissTo("/(tabs)");
   };
 
   const colorScheme = useColorScheme();
@@ -273,6 +272,14 @@ export default function AddTransactionScreen({ navigation }: any) {
             )}
           </Pressable>
         </ScrollView>
+
+        <SuccessAlert
+          visible={showSuccessModal}
+          title="Success"
+          message="Transaction recorded!"
+          buttonText="OK"
+          onClose={handleSuccessClose}
+        />
       </ThemedView>
     </KeyboardAvoidingView>
   );
