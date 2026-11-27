@@ -184,6 +184,7 @@ export default function AddTransactionScreen({ navigation }: any) {
           <TextInput
             style={styles.input}
             placeholder="e.g., Groceries, Monthly Salary"
+            placeholderTextColor="#6B7280"
             value={title}
             onChangeText={setTitle}
           />
@@ -193,6 +194,7 @@ export default function AddTransactionScreen({ navigation }: any) {
           <TextInput
             style={styles.input}
             placeholder="₦ 0.00"
+            placeholderTextColor="#6B7280"
             keyboardType="decimal-pad"
             value={amount}
             onChangeText={setAmount}
@@ -242,6 +244,7 @@ export default function AddTransactionScreen({ navigation }: any) {
                 value={selectedDate}
                 mode="date"
                 display={Platform.OS === "ios" ? "spinner" : "default"}
+                themeVariant="light"
                 onChange={handleDateChange}
               />
               {Platform.OS === "ios" && (

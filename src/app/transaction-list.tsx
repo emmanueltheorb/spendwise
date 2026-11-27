@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  Platform
 } from "react-native";
 import { useFocusEffect, Stack } from "expo-router";
 import { ThemedText } from "@/components/themed-text";
@@ -282,6 +283,7 @@ export default TransactionListScreen;
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    paddingTop: Platform.OS === 'ios' ? 90 : 0,
   },
   dismissOverlay: {
     flex: 1,
