@@ -1,6 +1,4 @@
-# Welcome to your Expo app 👋
-
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+# Welcome to my Expo app, SpendWise
 
 ## Get started
 
@@ -10,47 +8,42 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npm install
    ```
 
-2. Start the app
+2. Create a fresh firebase project in your firebase console
+   
+3. Add firestore and select europe as your region
+   
+4. Add an app (web option) to your firebase project
+   
+5. Give your app a nickname and copy the generated firebaseConfig
+   
+6. Replace the placeholder config in src/config/firebase.js with your actual firebase config
+   
+7. Start the app
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+8. Download the Expo Go app on your respective device
+   
+9. Scan the QR code with the expo go app to view the app on your phone
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+10. You can also run -> npx expo prebuild and then npm run android to fully build the apk and see the splash screen
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+11. But depending on your device, you might encounter a windows path length bug, so i recommend expo go approach.
 
-## Get a fresh project
+App Screenshots:
 
-When you're ready, run:
+<img width="1080" height="2408" alt="Screenshot_20261127_040848" src="https://github.com/user-attachments/assets/8ca6404b-1366-4b1a-b737-451d0f7501d4" />
 
-```bash
-npm run reset-project
-```
+<img width="1080" height="2408" alt="Screenshot_20261127_041044" src="https://github.com/user-attachments/assets/3a0e25cd-3048-4ee9-93bc-0f454e72e739" />
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+<img width="1080" height="2408" alt="Screenshot_20261127_040902" src="https://github.com/user-attachments/assets/8bcf77c9-7d30-47fc-9980-46be06fec76f" />
 
-### Other setup steps
+<img width="1080" height="2408" alt="Screenshot_20261127_040856" src="https://github.com/user-attachments/assets/8e1caf70-730e-43af-870f-8a569f3e9a5b" />
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+https://github.com/user-attachments/assets/d3a8dc57-c504-47a0-8162-6e98f50e269f
 
-## Learn more
 
-To learn more about developing your project with Expo, look at the following resources:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
