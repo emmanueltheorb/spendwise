@@ -34,13 +34,13 @@
 
 App Screenshots:
 
-<img width="1080" height="2408" alt="Screenshot_20261127_040848" src="https://github.com/user-attachments/assets/8ca6404b-1366-4b1a-b737-451d0f7501d4" />
+<img width="500" alt="Screenshot_20261127_040848" src="https://github.com/user-attachments/assets/8ca6404b-1366-4b1a-b737-451d0f7501d4" />
 
-<img width="1080" height="2408" alt="Screenshot_20261127_041044" src="https://github.com/user-attachments/assets/3a0e25cd-3048-4ee9-93bc-0f454e72e739" />
+<img width="500" alt="Screenshot_20261127_041044" src="https://github.com/user-attachments/assets/3a0e25cd-3048-4ee9-93bc-0f454e72e739" />
 
-<img width="1080" height="2408" alt="Screenshot_20261127_040902" src="https://github.com/user-attachments/assets/8bcf77c9-7d30-47fc-9980-46be06fec76f" />
+<img width="500" alt="Screenshot_20261127_040902" src="https://github.com/user-attachments/assets/8bcf77c9-7d30-47fc-9980-46be06fec76f" />
 
-<img width="1080" height="2408" alt="Screenshot_20261127_040856" src="https://github.com/user-attachments/assets/8e1caf70-730e-43af-870f-8a569f3e9a5b" />
+<img width="500" alt="Screenshot_20261127_040856" src="https://github.com/user-attachments/assets/8e1caf70-730e-43af-870f-8a569f3e9a5b" />
 
 https://github.com/user-attachments/assets/d3a8dc57-c504-47a0-8162-6e98f50e269f
 
