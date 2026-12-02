@@ -7,8 +7,10 @@ import {
   StyleSheet,
   Text,
   View,
-  Platform
+  Platform,
 } from "react-native";
+import { AppPrompt } from "@/components/app-prompt";
+import { AppAlert } from "@/components/app-alert";
 import { useFocusEffect, Stack } from "expo-router";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -45,7 +47,17 @@ const TransactionListScreen = () => {
   const [filter, setFilter] = useState<FilterType>("all");
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [item, setItem] = useState<Transaction>({
+    id: "",
+    title: "",
+    type: "income",
+    amount: 0,
+    category: "other",
+    date: new Date()
+  })
   const [isLoading, setIsLoading] = useState(true);
+  const [showDeletePrompt, setShowDeletePrompt] = useState(false);
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
 
   const fetchTransactions = useCallback(async () => {
     setIsLoading(true);
@@ -94,12 +106,10 @@ const TransactionListScreen = () => {
     setDeletingId(null);
 
     if (result.success) {
-      setTransactions((prev) => prev.filter((tx) => tx.id !== item.id));
+      const transactions = await loadTransactionHistory();
+      setTransactions(transactions);
     } else {
-      Alert.alert(
-        "Delete Failed",
-        result.error || "Could not remove this transaction.",
-      );
+      setShowErrorAlert(true);
     }
   };
 
@@ -117,7 +127,10 @@ const TransactionListScreen = () => {
           <View style={styles.popupContainer}>
             <Pressable
               style={styles.deletePillButton}
-              onPress={() => handleConfirmDelete(item)}
+              onPress={() => {
+                setItem(item)
+                setShowDeletePrompt(true)
+              }}
               disabled={isDeleting}
             >
               {isDeleting ? (
@@ -274,6 +287,27 @@ const TransactionListScreen = () => {
           )}
         </View>
       </Pressable>
+      
+      <AppPrompt
+        visible={showDeletePrompt}
+        type="danger"
+        title="Delete Transaction"
+        message="Are you sure you want to delete this transaction?"
+        confirmText="Delete"
+        cancelText="Cancel"
+        onCancel={() => setShowDeletePrompt(false)}
+        onConfirm={() => {
+          handleConfirmDelete(item)
+          setShowDeletePrompt(false);
+        }}
+      />
+      
+      <AppAlert
+        visible={showErrorAlert}
+        type="error"
+        message="Delete Failed"
+        onClose={() => setShowErrorAlert(false)}
+      />
     </ThemedView>
   );
 };
@@ -283,7 +317,7 @@ export default TransactionListScreen;
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    paddingTop: Platform.OS === 'ios' ? 90 : 0,
+    paddingTop: Platform.OS === "ios" ? 90 : 0,
   },
   dismissOverlay: {
     flex: 1,

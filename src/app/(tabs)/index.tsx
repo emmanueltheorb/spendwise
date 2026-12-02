@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, useRef, useEffect } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -6,15 +6,17 @@ import {
   StyleSheet,
   Text,
   View,
+  Image,
+  TouchableOpacity,
   Button,
 } from "react-native";
 import { useFocusEffect, useRouter, Stack } from "expo-router";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+import reloadIcon from "@/assets/images/reload-icon.png";
 import {
   BalanceRecord,
-  getStoredBalanceRecord,
   loadTransactionHistory,
   syncBalanceRecords,
   Transaction,
@@ -26,6 +28,7 @@ import {
 } from "@/services/currency-service";
 import { router } from "expo-router";
 import { useWelcome } from "@/context/welcome-context";
+import { AppAlert } from "@/components/app-alert";
 
 const MAX_HOME_TRANSACTIONS = 5;
 
@@ -69,43 +72,57 @@ const HomeScreen = () => {
     [],
   );
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const isMountedRef = useRef(true);
+  const [alertVisible, setAlertVisible] = useState(false);
+  const [syncErrorVisible, setSyncErrorVisible] = useState(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const loadHomeData = useCallback(async () => {
+    try {
+      setLoadError(false);
+      setAlertVisible(false);
+      setSyncErrorVisible(false);
+      setIsLoading(true);
+
+      const [syncResult, allTransactions, activeCurrency] = await Promise.all([
+        syncBalanceRecords(),
+        loadTransactionHistory(),
+        getStoredCurrency(),
+      ]);
+
+      if (!isMountedRef.current) return;
+
+      setCurrency(activeCurrency);
+      if (syncResult.success && syncResult.updatedRecord) {
+        setRecords(syncResult.updatedRecord);
+      } else {
+        if (!isMountedRef.current) return;
+        setSyncErrorVisible(true);
+      }
+      setRecentTransactions(allTransactions.slice(0, MAX_HOME_TRANSACTIONS));
+      setIsLoading(false);
+    } catch (error) {
+      if (!isMountedRef.current) return;
+
+      setAlertVisible(true);
+      setLoadError(true);
+      setIsLoading(false);
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      let isActive = true;
-
-      const loadHomeData = async () => {
-        setIsLoading(true);
-        const [syncResult, allTransactions, activeCurrency] = await Promise.all(
-          [
-            //getStoredBalanceRecord(),
-            syncBalanceRecords(),
-            loadTransactionHistory(),
-            getStoredCurrency(),
-          ],
-        );
-
-        if (isActive) {
-          setCurrency(activeCurrency);
-          if (syncResult.success && syncResult.updatedRecord) {
-            setRecords(syncResult.updatedRecord);
-          } else {
-            const cached = await getStoredBalanceRecord();
-            if (isActive) setRecords(cached);
-          }
-          setRecentTransactions(
-            allTransactions.slice(0, MAX_HOME_TRANSACTIONS),
-          );
-          setIsLoading(false);
-        }
-      };
 
       loadHomeData();
 
-      return () => {
-        isActive = false;
-      };
-    }, []),
+    }, [loadHomeData]),
   );
 
   const renderTransactionItem = ({ item }: { item: Transaction }) => {
@@ -144,7 +161,6 @@ const HomeScreen = () => {
           style={[styles.txAmount, { color: isIncome ? "#16A34A" : "#DC2626" }]}
         >
           {isIncome ? "+" : "-"}
-          {/* {formatCurrency(item.amount)} */}
           {formatConvertedAmount(item.amount, currency)}
         </Text>
       </View>
@@ -199,9 +215,26 @@ const HomeScreen = () => {
           </ThemedText>
         </View>
 
-        {isLoading ? (
+        {isLoading && !loadError ? (
           <View style={styles.emptyState}>
             <ActivityIndicator size="small" color="#2563EB" />
+          </View>
+        ) : !isLoading && loadError ? (
+          <View style={styles.emptyState}>
+            <TouchableOpacity
+              onPress={() => {
+                loadHomeData();
+              }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading"
+            >
+              <Image
+                source={reloadIcon}
+                style={styles.retryIcon}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
           </View>
         ) : (
           <FlatList
@@ -236,6 +269,19 @@ const HomeScreen = () => {
         onPress={handleResetWelcome}
         disabled={resetting}
       /> */}
+      <AppAlert
+        visible={alertVisible}
+        type="error"
+        message="Failed to Load transactions. Check your internet connection."
+        onClose={() => setAlertVisible(false)}
+      />
+
+      <AppAlert
+        visible={syncErrorVisible}
+        type="error"
+        message="Failed to sync transactions."
+        onClose={() => setSyncErrorVisible(false)}
+      />
     </ThemedView>
   );
 };
@@ -413,5 +459,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: "#2563EB",
+  },
+  retryIcon: {
+    width: 24,
+    height: 24,
+    tintColor: "#DC2626",
   },
 });

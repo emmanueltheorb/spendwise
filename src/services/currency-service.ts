@@ -78,6 +78,18 @@ export const setStoredCurrency = async (code: CurrencyCode): Promise<void> => {
 export const getCurrencyConfig = (code: CurrencyCode): CurrencyConfig =>
   CURRENCIES[code] ?? CURRENCIES.NGN;
 
+/** Converts an amount in the selected currency back into base Naira (NGN) */
+export const convertToNgn = (
+  amount: number,
+  sourceCurrency: CurrencyCode,
+): number => {
+  if (sourceCurrency === "NGN") {
+    return amount;
+  }
+  const { rateFromNgn } = getCurrencyConfig(sourceCurrency);
+  return amount / rateFromNgn;
+};
+
 /** Converts a base NGN transaction amount into the target currency */
 export const convertFromNgn = (
   ngnAmount: number,

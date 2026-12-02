@@ -39,22 +39,10 @@ export type BalanceRecord = {
 const BALANCE_STORAGE_KEY = "@spendwise_balance_record";
 const TRANSACTIONS_COLLECTION = "transactions";
 
-export const getStoredBalanceRecord = async (): Promise<BalanceRecord> => {
-  try {
-    const raw = await AsyncStorage.getItem(BALANCE_STORAGE_KEY);
-    if (!raw) return { balance: 0, totalIncome: 0, totalExpense: 0 };
-    return JSON.parse(raw);
-  } catch (error) {
-    console.error("Failed to read balance record:", error);
-    return { balance: 0, totalIncome: 0, totalExpense: 0 };
-  }
-};
-
-export const saveTransactionAndCalculateBalance = async (
+export const saveTransaction = async (
   transaction: Omit<Transaction, "id">,
 ): Promise<{
   success: boolean;
-  updatedRecord?: BalanceRecord;
   error?: string;
 }> => {
   try {
@@ -70,27 +58,7 @@ export const saveTransactionAndCalculateBalance = async (
       throw new Error("Firestore did not return a document ID.");
     }
 
-    const currentRecords = await getStoredBalanceRecord();
-
-    const isIncome = transaction.type === "income";
-    const updatedRecord: BalanceRecord = {
-      balance: isIncome
-        ? currentRecords.balance + transaction.amount
-        : currentRecords.balance - transaction.amount,
-      totalIncome: isIncome
-        ? currentRecords.totalIncome + transaction.amount
-        : currentRecords.totalIncome,
-      totalExpense: isIncome
-        ? currentRecords.totalExpense
-        : currentRecords.totalExpense + transaction.amount,
-    };
-
-    await AsyncStorage.setItem(
-      BALANCE_STORAGE_KEY,
-      JSON.stringify(updatedRecord),
-    );
-
-    return { success: true, updatedRecord };
+    return { success: true };
   } catch (error: any) {
     console.error("Transaction failed:", error);
     return {
@@ -132,7 +100,6 @@ export const deleteTransaction = async (
   transaction: Transaction,
 ): Promise<{
   success: boolean;
-  updatedRecord?: BalanceRecord;
   error?: string;
 }> => {
   try {
@@ -140,31 +107,9 @@ export const deleteTransaction = async (
       throw new Error("Transaction ID is missing.");
     }
 
-    // 1. Delete from Firestore first
     await deleteDoc(doc(db, TRANSACTIONS_COLLECTION, transaction.id));
 
-    // 2. Reverse the transaction's effect on BalanceRecord in AsyncStorage
-    const currentRecords = await getStoredBalanceRecord();
-    const isIncome = transaction.type === "income";
-
-    const updatedRecord: BalanceRecord = {
-      balance: isIncome
-        ? currentRecords.balance - transaction.amount
-        : currentRecords.balance + transaction.amount,
-      totalIncome: isIncome
-        ? Math.max(0, currentRecords.totalIncome - transaction.amount)
-        : currentRecords.totalIncome,
-      totalExpense: isIncome
-        ? currentRecords.totalExpense
-        : Math.max(0, currentRecords.totalExpense - transaction.amount),
-    };
-
-    await AsyncStorage.setItem(
-      BALANCE_STORAGE_KEY,
-      JSON.stringify(updatedRecord),
-    );
-
-    return { success: true, updatedRecord };
+    return { success: true };
   } catch (error: any) {
     console.error("Failed to delete transaction:", error);
     return {

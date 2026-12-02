@@ -1,10 +1,16 @@
 import {
-  saveTransactionAndCalculateBalance,
+  saveTransaction,
   TransactionCategory,
 } from "@/services/transactionService";
 import DateTimePicker, {
   DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
+import {
+  CURRENCY_OPTIONS,
+  CurrencyCode,
+  convertToNgn,
+  getCurrencyConfig,
+} from "@/services/currency-service";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import {
@@ -23,18 +29,22 @@ import {
 import { Colors } from "@/constants/theme";
 import { ThemedView } from "@/components/themed-view";
 import { ThemedText } from "@/components/themed-text";
-import { SuccessAlert } from "@/components/success-alert";
+import { AppAlert } from "@/components/app-alert";
 
-const CATEGORIES: TransactionCategory[] = [
+const INCOME_CATEGORIES: TransactionCategory[] = [
   "salary",
   "gift",
   "helper",
+  "other",
+];
+
+const EXPENSE_CATEGORIES: TransactionCategory[] = [
   "food",
   "school",
   "transport",
   "miscellaneous",
   "other",
-];
+]
 
 function formatDate(date: Date): string {
   const year = date.getFullYear();
@@ -46,14 +56,19 @@ function formatDate(date: Date): string {
 export default function AddTransactionScreen({ navigation }: any) {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
+  const [selectedCurrency, setSelectedCurrency] =
+    useState<CurrencyCode>("NGN");
+  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const [type, setType] = useState<"income" | "expense">("expense");
-  const [category, setCategory] = useState<TransactionCategory>("food");
+  const [category, setCategory] = useState<TransactionCategory>("other");
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showErrorModal, setShowErrorModal] = useState(false);
 
   const router = useRouter();
+  const activeCurrencyConfig = getCurrencyConfig(selectedCurrency);
 
   const handleDateChange = (event: DateTimePickerEvent, date?: Date) => {
     // Android closes the modal dialog automatically after selection or dismissal
@@ -76,7 +91,7 @@ export default function AddTransactionScreen({ navigation }: any) {
       return { valid: false, parsedAmount: 0, parsedDate: new Date() };
     }
 
-    const parsedAmount = parseFloat(amount);
+    const parsedAmount = Number(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       Alert.alert(
         "Validation Error",
@@ -98,12 +113,16 @@ export default function AddTransactionScreen({ navigation }: any) {
 
     if (!valid) return;
 
+    setIsCurrencyOpen(false);
     setIsSubmitting(true);
 
-    const result = await saveTransactionAndCalculateBalance({
+    // Convert entered amount back to base NGN before saving
+    const ngnAmount = convertToNgn(parsedAmount, selectedCurrency);
+
+    const result = await saveTransaction({
       title: title.trim(),
       type,
-      amount: parsedAmount,
+      amount: ngnAmount,
       category,
       date: parsedDate,
     });
@@ -113,10 +132,11 @@ export default function AddTransactionScreen({ navigation }: any) {
     if (result.success) {
       setTitle("");
       setAmount("");
+      setSelectedCurrency("NGN");
       setSelectedDate(new Date());
       setShowSuccessModal(true);
     } else {
-      Alert.alert("Error", result.error || "Failed to save transaction.");
+      setShowErrorModal(true);
     }
   };
 
@@ -125,11 +145,17 @@ export default function AddTransactionScreen({ navigation }: any) {
     router.dismissTo("/(tabs)");
   };
 
+  const handleErrorClose = () => {
+    setShowErrorModal(false);
+  };
+
   const colorScheme = useColorScheme();
 
   const colors = Colors[colorScheme === "dark" ? "dark" : "light"];
 
   const styles = createStyles(colors, colorScheme);
+
+  const CATEGORIES = type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES
 
   return (
     <KeyboardAvoidingView
@@ -148,7 +174,9 @@ export default function AddTransactionScreen({ navigation }: any) {
                 styles.typeButton,
                 type === "expense" && styles.expenseActive,
               ]}
-              onPress={() => setType("expense")}
+              onPress={() => {
+                setType("expense");
+              }}
             >
               <ThemedText
                 style={[
@@ -190,14 +218,61 @@ export default function AddTransactionScreen({ navigation }: any) {
 
           {/* Amount Input */}
           <ThemedText style={styles.label}>Amount</ThemedText>
-          <TextInput
-            style={styles.input}
-            placeholder="₦ 0.00"
-            placeholderTextColor="#6B7280"
-            keyboardType="decimal-pad"
-            value={amount}
-            onChangeText={setAmount}
-          />
+          <View style={styles.amountRow}>
+            <View style={styles.currencyDropdownWrapper}>
+              <Pressable
+                style={styles.currencyTrigger}
+                onPress={() => setIsCurrencyOpen((prev) => !prev)}
+              >
+                <Text style={styles.currencySymbolText}>
+                  {activeCurrencyConfig.symbol}
+                </Text>
+                <Text style={styles.currencyChevron}>
+                  {isCurrencyOpen ? "▴" : "▾"}
+                </Text>
+              </Pressable>
+
+              {isCurrencyOpen && (
+                <View style={styles.currencyMenu}>
+                  {CURRENCY_OPTIONS.map((option) => {
+                    const isCurrent = option.code === selectedCurrency;
+                    return (
+                      <Pressable
+                        key={option.code}
+                        style={[
+                          styles.currencyMenuItem,
+                          isCurrent && styles.currencyMenuItemActive,
+                        ]}
+                        onPress={() => {
+                          setSelectedCurrency(option.code);
+                          setIsCurrencyOpen(false);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            styles.currencyMenuSymbol,
+                            isCurrent && styles.currencyMenuSymbolActive,
+                          ]}
+                        >
+                          {option.symbol}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+
+            <TextInput
+              style={[styles.input, styles.amountInput]}
+              placeholder="0.00"
+              placeholderTextColor="#6B7280"
+              keyboardType="decimal-pad"
+              value={amount}
+              onChangeText={setAmount}
+              onFocus={() => setIsCurrencyOpen(false)}
+            />
+          </View>
 
           {/* Category Selector */}
           <ThemedText style={styles.label}>Category</ThemedText>
@@ -273,12 +348,20 @@ export default function AddTransactionScreen({ navigation }: any) {
           </Pressable>
         </ScrollView>
 
-        <SuccessAlert
+        <AppAlert
           visible={showSuccessModal}
-          title="Success"
+          type="success"
           message="Transaction recorded!"
           buttonText="OK"
           onClose={handleSuccessClose}
+        />
+
+        <AppAlert
+          visible={showErrorModal}
+          type="error"
+          message="Failed to save Transaction"
+          buttonText="OK"
+          onClose={handleErrorClose}
         />
       </ThemedView>
     </KeyboardAvoidingView>
@@ -286,6 +369,8 @@ export default function AddTransactionScreen({ navigation }: any) {
 }
 
 function createStyles(themeColors: any, colorScheme: any) {
+  const borderColor = colorScheme === "dark" ? "#FFFFFF" : "#D1D5DB";
+
   return StyleSheet.create({
     container: {
       padding: 20,
@@ -305,12 +390,82 @@ function createStyles(themeColors: any, colorScheme: any) {
     input: {
       backgroundColor: "#FFFFFF",
       borderWidth: 1,
-      borderColor: colorScheme === 'dark' ? "#FFFFFF" : "#D1D5DB",
+      borderColor: colorScheme === "dark" ? "#FFFFFF" : "#D1D5DB",
       borderRadius: 8,
       paddingHorizontal: 14,
       paddingVertical: 12,
       fontSize: 16,
       color: "#111827",
+    },
+    amountRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      zIndex: 20,
+    },
+    currencyDropdownWrapper: {
+      position: "relative",
+      zIndex: 30,
+    },
+    currencyTrigger: {
+      height: 48,
+      minWidth: 58,
+      paddingHorizontal: 10,
+      backgroundColor: "#FFFFFF",
+      borderWidth: 1,
+      borderColor,
+      borderRadius: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 4,
+    },
+    currencySymbolText: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: "#111827",
+    },
+    currencyChevron: {
+      fontSize: 11,
+      color: "#6B7280",
+    },
+    currencyMenu: {
+      position: "absolute",
+      top: 52,
+      left: 0,
+      minWidth: 58,
+      backgroundColor: "#FFFFFF",
+      borderWidth: 1,
+      borderColor,
+      borderRadius: 8,
+      paddingVertical: 4,
+      zIndex: 40,
+      elevation: 6,
+      shadowColor: "#000000",
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.14,
+      shadowRadius: 6,
+    },
+    currencyMenuItem: {
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      alignItems: "center",
+    },
+    currencyMenuItemActive: {
+      backgroundColor: "#EFF6FF",
+    },
+    currencyMenuSymbol: {
+      fontSize: 16,
+      fontWeight: "500",
+      color: "#111827",
+    },
+    currencyMenuSymbolActive: {
+      fontWeight: "700",
+      color: "#2563EB",
+    },
+    amountInput: {
+      flex: 1,
+      height: 48,
     },
     dateText: {
       fontSize: 16,
@@ -319,7 +474,7 @@ function createStyles(themeColors: any, colorScheme: any) {
     pickerContainer: {
       backgroundColor: "#FFFFFF",
       borderWidth: 1,
-      borderColor: colorScheme === 'dark' ? "#FFFFFF" : "#D1D5DB",
+      borderColor: colorScheme === "dark" ? "#FFFFFF" : "#D1D5DB",
       borderRadius: 8,
       marginTop: 8,
       padding: 8,
@@ -346,7 +501,7 @@ function createStyles(themeColors: any, colorScheme: any) {
       paddingVertical: 12,
       borderRadius: 8,
       borderWidth: 1,
-      borderColor: colorScheme === 'dark' ? "#FFFFFF" : "#D1D5DB",
+      borderColor: colorScheme === "dark" ? "#FFFFFF" : "#D1D5DB",
       backgroundColor: "#FFFFFF",
       alignItems: "center",
     },
@@ -376,12 +531,12 @@ function createStyles(themeColors: any, colorScheme: any) {
       paddingVertical: 8,
       borderRadius: 20,
       borderWidth: 1,
-      borderColor: colorScheme === 'dark' ? "#FFFFFF" : "#D1D5DB",
+      borderColor: colorScheme === "dark" ? "#FFFFFF" : "#D1D5DB",
       backgroundColor: "#FFFFFF",
     },
     categoryChipSelected: {
-      backgroundColor: colorScheme === 'dark' ? "#38496d" : "#111827",
-      borderColor: colorScheme === 'dark' ? "#38496d" : "#111827",
+      backgroundColor: colorScheme === "dark" ? "#38496d" : "#111827",
+      borderColor: colorScheme === "dark" ? "#38496d" : "#111827",
     },
     categoryText: {
       fontSize: 13,

@@ -8,23 +8,57 @@ import {
   useColorScheme,
 } from "react-native";
 
-interface SuccessAlertProps {
+export type AppAlertType = "success" | "error";
+
+interface AppAlertProps {
   visible: boolean;
+  type: AppAlertType;
   title?: string;
-  message: string;
+  message?: string;
   buttonText?: string;
   onClose: () => void;
 }
 
-export function SuccessAlert({
+const DEFAULT_CONTENT: Record<
+  AppAlertType,
+  {
+    title: string;
+    message: string;
+    icon: string;
+    badgeBg: string;
+    iconColor: string;
+  }
+> = {
+  success: {
+    title: "Success",
+    message: "Worked Successfully!",
+    icon: "✓",
+    badgeBg: "#DCFCE7",
+    iconColor: "#16A34A",
+  },
+  error: {
+    title: "Error",
+    message: "Something went wrong",
+    icon: "✕",
+    badgeBg: "#FEE2E2",
+    iconColor: "#DC2626",
+  },
+};
+
+export function AppAlert({
   visible,
-  title = "Success",
+  type,
+  title,
   message,
   buttonText = "OK",
   onClose,
-}: SuccessAlertProps) {
+}: AppAlertProps) {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
+
+  const variant = DEFAULT_CONTENT[type];
+  const resolvedTitle = title ?? variant.title;
+  const resolvedMessage = message ?? variant.message;
 
   return (
     <Modal
@@ -43,8 +77,10 @@ export function SuccessAlert({
             },
           ]}
         >
-          <View style={styles.badge}>
-            <Text style={styles.checkmark}>✓</Text>
+          <View style={[styles.badge, { backgroundColor: variant.badgeBg }]}>
+            <Text style={[styles.icon, { color: variant.iconColor }]}>
+              {variant.icon}
+            </Text>
           </View>
 
           <Text
@@ -53,7 +89,7 @@ export function SuccessAlert({
               { color: isDark ? "#F9FAFB" : "#111827" },
             ]}
           >
-            {title}
+            {resolvedTitle}
           </Text>
 
           <Text
@@ -62,7 +98,7 @@ export function SuccessAlert({
               { color: isDark ? "#D1D5DB" : "#4B5563" },
             ]}
           >
-            {message}
+            {resolvedMessage}
           </Text>
 
           <Pressable style={styles.button} onPress={onClose}>
@@ -94,15 +130,13 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#DCFCE7",
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 14,
   },
-  checkmark: {
+  icon: {
     fontSize: 22,
     fontWeight: "700",
-    color: "#16A34A",
   },
   title: {
     fontSize: 18,
@@ -111,6 +145,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   message: {
+    maxWidth: 250,
     fontSize: 15,
     lineHeight: 21,
     textAlign: "center",
